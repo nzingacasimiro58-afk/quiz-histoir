@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Histoire - Ultimate Game</title>
+  <style>
+    body { margin:0; font-family: Arial; background:#020617; color:white; }
+    .screen { display:none; padding:20px; }
+    .active { display:block; }
+    h1, h2 { text-align:center; }
+    button { width:100%; padding:15px; margin-top:10px; border:none; border-radius:12px; font-size:16px; }
+    .btn { background:#22c55e; color:white; }
+    .answers button { background:#1e293b; }
+    #timer, #lives { text-align:center; margin-top:10px; }
+  </style>
+</head>
+<body>
+
+<div id="menu" class="screen active">
+  <h1>🎮 Quiz Histoire Ultimate</h1>
+  <input type="text" id="pseudo" placeholder="Ton pseudo" style="width:100%; padding:10px; border-radius:10px; border:none; margin-top:10px;">
+  <button class="btn" onclick="startGame()">Jouer</button>
+  <button class="btn" onclick="showRanking()">Classement</button>
+</div>
+
+<div id="game" class="screen">
+  <h2 id="question"></h2>
+  <div class="answers" id="answers"></div>
+  <div id="timer"></div>
+  <div id="lives"></div>
+</div>
+
+<div id="end" class="screen">
+  <h1>🏆 Résultat</h1>
+  <h2 id="score"></h2>
+  <button class="btn" onclick="goMenu()">Menu</button>
+</div>
+
+<div id="ranking" class="screen">
+  <h1>🥇 Classement</h1>
+  <div id="rankList"></div>
+  <button class="btn" onclick="goMenu()">Menu</button>
+</div>
+
+<script>
+const questions = [
+  { q:"Début 1ère guerre mondiale ?", a:["1914","1939"], c:0 },
+  { q:"Chef Allemagne nazie ?", a:["Hitler","Staline"], c:0 },
+  { q:"Fin 2nde guerre mondiale ?", a:["1945","1918"], c:0 },
+  { q:"Camp d'extermination ?", a:["Auschwitz","Rome"], c:0 }
+];
+
+let index=0, score=0, time=10, timer, lives=3, pseudo="";
+
+function startGame(){
+  pseudo = document.getElementById('pseudo').value || "Joueur";
+  index=0; score=0; lives=3;
+  show('game');
+  next();
+}
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function next(){
+  if(index>=questions.length || lives<=0){ end(); return; }
+
+  let q=questions[index];
+  document.getElementById('question').innerText=q.q;
+  document.getElementById('lives').innerText="❤️ Vies : "+lives;
+
+  let div=document.getElementById('answers');
+  div.innerHTML='';
+
+  q.a.forEach((ans,i)=>{
+    let btn=document.createElement('button');
+    btn.innerText=ans;
+    btn.onclick=()=>check(i);
+    div.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function check(i){
+  if(i===questions[index].c){ score++; playSound(true); }
+  else { lives--; playSound(false); }
+  index++; next();
+}
+
+function startTimer(){
+  clearInterval(timer);
+  time=10;
+  timer=setInterval(()=>{
+    time--;
+    document.getElementById('timer').innerText="⏱️ "+time;
+    if(time<=0){ clearInterval(timer); lives--; index++; next(); }
+  },1000);
+}
+
+function end(){
+  show('end');
+  document.getElementById('score').innerText= pseudo+" : "+score;
+
+  let ranking = JSON.parse(localStorage.getItem('ranking')||"[]");
+  ranking.push({name:pseudo, score:score});
+  ranking.sort((a,b)=>b.score-a.score);
+  localStorage.setItem('ranking', JSON.stringify(ranking.slice(0,5)));
+}
+
+function showRanking(){
+  show('ranking');
+  let ranking = JSON.parse(localStorage.getItem('ranking')||"[]");
+  let html="";
+  ranking.forEach(r=>{ html += `<p>${r.name} : ${r.score}</p>`; });
+  document.getElementById('rankList').innerHTML = html;
+}
+
+function goMenu(){ show('menu'); }
+
+function playSound(good){
+  let audio = new Audio(good ? 'https://www.soundjay.com/buttons/sounds/button-3.mp3' : 'https://www.soundjay.com/buttons/sounds/button-10.mp3');
+  audio.play();
+}
+</script>
+
+</body>
+</html>
